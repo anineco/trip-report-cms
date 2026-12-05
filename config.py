@@ -19,9 +19,11 @@ GPX_DIR = f"{HOME}/Garmin"
 
 # waypoint symbol in GPX files for summits
 SYM_SUMMIT = "Summit"
+# waypoint icon in Kashmir3d GPX files for summits
+ICON_SUMMIT = "952015"
 # web service URL for mountain information database
-# DBURL = "https://map.jpn.org/share/mt.php"
-DBURL = "http://anineco.local/~tad/test/api/mountains/nearest"
+DBURL = "https://map.jpn.org/share/mt.php"
+# DBURL = "https://map.jpn.org/api/mountains/nearest"
 
 
 def main():
@@ -33,6 +35,7 @@ def main():
     print(f"IMG_DIR={IMG_DIR}")
     print(f"GPX_DIR={GPX_DIR}")
     print(f"SYM_SUMMIT={SYM_SUMMIT}")
+    print(f"ICON_SUMMIT={ICON_SUMMIT}")
     print(f"DBURL={DBURL}")
 
 
