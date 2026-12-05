@@ -6,7 +6,7 @@ from const import namespaces
 
 def icon(t):
     e = t.find("extensions", namespaces)
-    return (e if e else t).find("kashmir3d:icon", namespaces).text
+    return (e if e is not None else t).find("kashmir3d:icon", namespaces).text
 
 
 def line_color(t):
