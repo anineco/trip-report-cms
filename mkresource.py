@@ -3,6 +3,7 @@
 
 import argparse
 import glob
+import itertools
 import json
 import math
 import os.path
@@ -15,7 +16,8 @@ from datetime import datetime, timedelta
 import requests
 from exiftool import ExifToolHelper
 
-from config import DBURL, GPX_DIR, IMG_DIR, SYM_SUMMIT, WORK_DIR
+import extensions
+from config import DBURL, GPX_DIR, ICON_SUMMIT, IMG_DIR, SYM_SUMMIT, WORK_DIR
 from const import namespaces
 
 # コマンドライン引数のチェック
@@ -59,7 +61,7 @@ def get_point(lon, lat, wptname):
     if not response.ok:
         print(f"Error: {response.status_code}", file=sys.stderr)
         sys.exit(1)
-    data = response.json() # nearest point among the response list
+    data = response.json()  # nearest point among the response list
     print(f"DB response: {data}", file=sys.stderr)
     if not data:
         print(f"Warning: no summit found ({lat}, {lon}) {wptname}", file=sys.stderr)
@@ -85,9 +87,17 @@ def read_section(files):  # gpx files
             item = {
                 "lat": wpt.get("lat"),
                 "lon": wpt.get("lon"),
-                "sym": wpt.find("sym", namespaces).text,
+                "sym": None,
                 "name": wpt.find("name", namespaces).text,
             }
+            sym = wpt.find("sym", namespaces)
+            if sym:
+                item["sym"] = sym.text
+            else:
+                # NOTE: Kashmir3D 9.071 or prior versions do not provide "sym" element
+                icon = extensions.icon(wpt)
+                if icon == ICON_SUMMIT:
+                    item["sym"] = SYM_SUMMIT
             if (
                 item["sym"] == SYM_SUMMIT
                 and (cmt := wpt.find("cmt", namespaces)) is not None
@@ -319,11 +329,12 @@ photos = sorted(photos_unsorted, key=lambda x: x["time"])
 
 # assign photos to sections by time
 n = len(resource["section"]) - 1  # index of the last section
-for photo in photos:
-    t = photo["time"]
+for photo_left, photo_right in itertools.batched(photos, 2):
+    t = photo_right["time"]
     for i, section in enumerate(resource["section"]):
         if i == n or t < section["timespan"][1]:
-            section["photo"].append(photo)
+            section["photo"].append(photo_left)
+            section["photo"].append(photo_right)
             break
         # calculate midtime between current and next section
         t1 = datetime.strptime(section["timespan"][1], "%Y-%m-%dT%H:%M:%S")
@@ -332,7 +343,8 @@ for photo in photos:
         )
         tc = t1 + (t2 - t1) / 2
         if t < tc.strftime("%Y-%m-%dT%H:%M:%S"):
-            section["photo"].append(photo)
+            section["photo"].append(photo_left)
+            section["photo"].append(photo_right)
             break
 
 # prepare WORK_DIR
